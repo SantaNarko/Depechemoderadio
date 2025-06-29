@@ -3,12 +3,11 @@ import unittest
 import json
 import sys
 
-class LithuanianTVBackendTest(unittest.TestCase):
+class DepecheModeRadioBackendTest(unittest.TestCase):
     def __init__(self, *args, **kwargs):
-        super(LithuanianTVBackendTest, self).__init__(*args, **kwargs)
+        super(DepecheModeRadioBackendTest, self).__init__(*args, **kwargs)
         self.base_url = "https://d0d1b961-4701-422c-9f92-9a999807b6ec.preview.emergentagent.com"
         self.api_url = f"{self.base_url}/api"
-        self.channel_id = None  # Will be set during test execution
 
     def test_01_health_check(self):
         """Test the health check endpoint"""
@@ -17,108 +16,186 @@ class LithuanianTVBackendTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["status"], "healthy")
-        self.assertEqual(data["service"], "Lithuanian TV Backend")
+        self.assertEqual(data["service"], "Depeche Mode Radio Backend")
         print("✅ Health check endpoint is working")
 
-    def test_02_get_channels(self):
-        """Test getting all channels"""
-        print("\n🔍 Testing get channels endpoint...")
-        response = requests.get(f"{self.api_url}/channels")
+    def test_02_get_songs(self):
+        """Test getting all songs"""
+        print("\n🔍 Testing get songs endpoint...")
+        response = requests.get(f"{self.api_url}/songs")
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertIn("channels", data)
-        self.assertIsInstance(data["channels"], list)
-        self.assertGreater(len(data["channels"]), 0)
+        self.assertIn("songs", data)
+        self.assertIn("total", data)
+        self.assertIsInstance(data["songs"], list)
+        self.assertGreater(len(data["songs"]), 0)
         
-        # Verify Lithuanian channels exist
-        channel_names = [channel["name"] for channel in data["channels"]]
-        self.assertIn("LRT Televizija", channel_names)
-        self.assertIn("LNK", channel_names)
-        self.assertIn("LRT Plius", channel_names)
+        # Verify Depeche Mode songs exist
+        song_titles = [song["title"] for song in data["songs"]]
+        expected_hits = ["Personal Jesus", "Enjoy the Silence", "Policy of Truth"]
+        for hit in expected_hits:
+            self.assertIn(hit, song_titles)
         
-        # Save a channel ID for later tests
-        self.channel_id = data["channels"][0]["id"]
-        
-        # Verify channel structure
-        first_channel = data["channels"][0]
-        required_fields = ["id", "name", "logo", "stream_url", "category", "language", "description", "is_live"]
+        # Verify song structure
+        first_song = data["songs"][0]
+        required_fields = ["id", "title", "album", "year", "duration", "cover_art"]
         for field in required_fields:
-            self.assertIn(field, first_channel)
+            self.assertIn(field, first_song)
             
-        print(f"✅ Get channels endpoint returned {len(data['channels'])} channels")
-        print(f"✅ Found Lithuanian channels: {', '.join(channel_names)}")
+        print(f"✅ Get songs endpoint returned {len(data['songs'])} songs")
+        print(f"✅ Found major hits: {', '.join(expected_hits)}")
 
-    def test_03_get_specific_channel(self):
-        """Test getting a specific channel"""
-        if not self.channel_id:
-            self.test_02_get_channels()
-            
-        print(f"\n🔍 Testing get specific channel endpoint for ID: {self.channel_id}...")
-        response = requests.get(f"{self.api_url}/channels/{self.channel_id}")
-        self.assertEqual(response.status_code, 200)
-        channel = response.json()
-        
-        # Verify channel structure
-        required_fields = ["id", "name", "logo", "stream_url", "category", "language", "description", "is_live"]
-        for field in required_fields:
-            self.assertIn(field, channel)
-            
-        print(f"✅ Successfully retrieved channel: {channel['name']}")
-        
-    def test_04_get_channel_programs(self):
-        """Test getting programs for a specific channel"""
-        if not self.channel_id:
-            self.test_02_get_channels()
-            
-        print(f"\n🔍 Testing get channel programs endpoint for channel ID: {self.channel_id}...")
-        response = requests.get(f"{self.api_url}/channels/{self.channel_id}/programs")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIn("programs", data)
-        
-        # Programs might be empty, but the structure should be correct
-        print(f"✅ Successfully retrieved programs. Found {len(data['programs'])} programs")
-        
-    def test_05_get_current_programs(self):
-        """Test getting currently playing programs"""
-        print("\n🔍 Testing get current programs endpoint...")
-        response = requests.get(f"{self.api_url}/programs/now")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertIn("current_programs", data)
-        print(f"✅ Successfully retrieved current programs")
-        
-    def test_06_get_stream_url(self):
-        """Test getting stream URL for a specific channel"""
-        if not self.channel_id:
-            self.test_02_get_channels()
-            
-        print(f"\n🔍 Testing get stream URL endpoint for channel ID: {self.channel_id}...")
-        response = requests.get(f"{self.api_url}/stream/{self.channel_id}")
+    def test_03_get_current_song(self):
+        """Test getting current song"""
+        print("\n🔍 Testing get current song endpoint...")
+        response = requests.get(f"{self.api_url}/current-song")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         
-        required_fields = ["channel", "stream_url", "is_live"]
+        # Verify response structure
+        required_fields = ["current_song", "playlist_position", "total_songs"]
         for field in required_fields:
             self.assertIn(field, data)
+        
+        # Verify current song structure
+        current_song = data["current_song"]
+        song_fields = ["id", "title", "album", "year", "duration", "cover_art"]
+        for field in song_fields:
+            self.assertIn(field, current_song)
             
-        print(f"✅ Successfully retrieved stream URL for channel: {data['channel']}")
+        print(f"✅ Current song: {current_song['title']} from {current_song['album']} ({current_song['year']})")
+        print(f"✅ Playlist position: {data['playlist_position']} of {data['total_songs']}")
+
+    def test_04_next_song(self):
+        """Test next song functionality"""
+        print("\n🔍 Testing next song endpoint...")
         
-    def test_07_invalid_channel_id(self):
-        """Test error handling for invalid channel ID"""
-        invalid_id = "invalid-channel-id"
-        print(f"\n🔍 Testing error handling for invalid channel ID: {invalid_id}...")
+        # Get current song first
+        current_response = requests.get(f"{self.api_url}/current-song")
+        self.assertEqual(current_response.status_code, 200)
+        current_data = current_response.json()
+        current_position = current_data["playlist_position"]
+        current_song_id = current_data["current_song"]["id"]
         
-        response = requests.get(f"{self.api_url}/channels/{invalid_id}")
-        self.assertEqual(response.status_code, 404)
+        # Request next song
+        next_response = requests.post(f"{self.api_url}/next-song")
+        self.assertEqual(next_response.status_code, 200)
+        next_data = next_response.json()
         
-        response = requests.get(f"{self.api_url}/stream/{invalid_id}")
-        self.assertEqual(response.status_code, 404)
+        # Verify next song is different
+        self.assertNotEqual(next_data["current_song"]["id"], current_song_id)
         
-        print("✅ Error handling for invalid channel ID works correctly")
+        # Verify position incremented (or wrapped around)
+        expected_position = (current_position % next_data["total_songs"]) + 1
+        self.assertEqual(next_data["playlist_position"], expected_position)
+        
+        print(f"✅ Next song: {next_data['current_song']['title']} from {next_data['current_song']['album']}")
+
+    def test_05_previous_song(self):
+        """Test previous song functionality"""
+        print("\n🔍 Testing previous song endpoint...")
+        
+        # Get current song first
+        current_response = requests.get(f"{self.api_url}/current-song")
+        self.assertEqual(current_response.status_code, 200)
+        current_data = current_response.json()
+        current_position = current_data["playlist_position"]
+        current_song_id = current_data["current_song"]["id"]
+        
+        # Request previous song
+        prev_response = requests.post(f"{self.api_url}/previous-song")
+        self.assertEqual(prev_response.status_code, 200)
+        prev_data = prev_response.json()
+        
+        # Verify previous song is different
+        self.assertNotEqual(prev_data["current_song"]["id"], current_song_id)
+        
+        # Verify position decremented (or wrapped around)
+        total_songs = prev_data["total_songs"]
+        expected_position = total_songs if current_position == 1 else current_position - 1
+        self.assertEqual(prev_data["playlist_position"], expected_position)
+        
+        print(f"✅ Previous song: {prev_data['current_song']['title']} from {prev_data['current_song']['album']}")
+
+    def test_06_shuffle_playlist(self):
+        """Test shuffle playlist functionality"""
+        print("\n🔍 Testing shuffle playlist endpoint...")
+        
+        # Get current song first
+        current_response = requests.get(f"{self.api_url}/current-song")
+        self.assertEqual(current_response.status_code, 200)
+        current_data = current_response.json()
+        
+        # Request shuffle
+        shuffle_response = requests.post(f"{self.api_url}/shuffle")
+        self.assertEqual(shuffle_response.status_code, 200)
+        shuffle_data = shuffle_response.json()
+        
+        # Verify shuffle response
+        self.assertIn("message", shuffle_data)
+        self.assertIn("total_songs", shuffle_data)
+        self.assertEqual(shuffle_data["message"], "Playlist shuffled")
+        
+        # Get new current song
+        new_current_response = requests.get(f"{self.api_url}/current-song")
+        self.assertEqual(new_current_response.status_code, 200)
+        new_current_data = new_current_response.json()
+        
+        # Verify position reset to 1
+        self.assertEqual(new_current_data["playlist_position"], 1)
+        
+        print(f"✅ Playlist shuffled successfully")
+
+    def test_07_get_albums(self):
+        """Test getting albums"""
+        print("\n🔍 Testing get albums endpoint...")
+        response = requests.get(f"{self.api_url}/albums")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        
+        # Verify response structure
+        self.assertIn("albums", data)
+        self.assertIsInstance(data["albums"], list)
+        self.assertGreater(len(data["albums"]), 0)
+        
+        # Verify album structure
+        first_album = data["albums"][0]
+        required_fields = ["name", "year", "song_count", "songs"]
+        for field in required_fields:
+            self.assertIn(field, first_album)
+        
+        # Verify classic albums exist
+        album_names = [album["name"] for album in data["albums"]]
+        expected_albums = ["Violator", "Songs of Faith and Devotion", "Ultra"]
+        for album in expected_albums:
+            self.assertIn(album, album_names)
+            
+        print(f"✅ Get albums endpoint returned {len(data['albums'])} albums")
+        print(f"✅ Found classic albums: {', '.join(expected_albums)}")
+
+    def test_08_get_radio_info(self):
+        """Test getting radio info"""
+        print("\n🔍 Testing get radio info endpoint...")
+        response = requests.get(f"{self.api_url}/radio-info")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        
+        # Verify response structure
+        required_fields = ["station_name", "description", "total_songs", "current_song", "uptime", "genre"]
+        for field in required_fields:
+            self.assertIn(field, data)
+        
+        # Verify station name
+        self.assertEqual(data["station_name"], "Depeche Mode Radio")
+        
+        # Verify genre
+        self.assertIn("Electronic", data["genre"])
+        
+        print(f"✅ Radio info: {data['station_name']} - {data['description']}")
+        print(f"✅ Genre: {data['genre']}")
 
 def run_tests():
-    suite = unittest.TestLoader().loadTestsFromTestCase(LithuanianTVBackendTest)
+    suite = unittest.TestLoader().loadTestsFromTestCase(DepecheModeRadioBackendTest)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return result.wasSuccessful()
 

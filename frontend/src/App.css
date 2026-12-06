@@ -278,15 +278,15 @@ input[type="range"]::-moz-range-thumb {
 
 /* High contrast mode support */
 @media (prefers-contrast: high) {
-  .bg-black\\/60 {
+  .bg-black\/60 {
     background-color: rgba(0, 0, 0, 0.8);
   }
   
-  .text-white\\/60 {
+  .text-white\/60 {
     color: rgba(255, 255, 255, 0.8);
   }
   
-  .border-purple-500\\/20 {
+  .border-purple-500\/20 {
     border-color: rgba(139, 92, 246, 0.4);
   }
 }
@@ -325,4 +325,18 @@ input:focus {
   100% {
     background-position: 200% 0;
   }
+}
+/* Live equalizer */
+.eq-bar {
+  width: 10px;
+  height: 18%;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  transition: height 0.3s;
+}
+.eq-bar.on { animation: eq 0.9s ease-in-out infinite alternate; }
+@keyframes eq {
+  0% { height: 15%; }
+  50% { height: 85%; }
+  100% { height: 35%; }
 }

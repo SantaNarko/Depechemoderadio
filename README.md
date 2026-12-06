@@ -2,6 +2,11 @@
 
 **Non-stop Depeche Mode in your browser, 24/7.** A small fan-made web app that plays a live Depeche Mode radio stream and lets you browse the band's studio albums.
 
+
+## Download
+
+**[⬇ Download Depeche-Mode-Radio.html](../../releases/latest/download/Depeche-Mode-Radio.html)** — open it in any browser and press Play. Nothing to install.
+
 ## Features
 
 - **Live radio:** plays the 24/7 *80s80s Depeche Mode* stream from [80s80s.de](https://www.80s80s.de) (MP3 192 kbps, with an AAC 64 kbps fallback).

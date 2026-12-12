@@ -1,0 +1,37 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.1.0)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build the app
+        working-directory: frontend
+        run: |
+          yarn install --frozen-lockfile || yarn install
+          CI=false yarn build
+      - name: Make one HTML file
+        run: python3 tools/build_single.py "${{ inputs.tag }}" && test -s Depeche-Mode-Radio.html
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          make_latest: true
+          body: |
+            Non-stop Depeche Mode radio, 24/7.
+
+            **New:** the radio tells you when a new version is out (a small bar at the bottom).
+
+            Download **Depeche-Mode-Radio.html** and open it in any browser (Windows, Mac, Linux, phone), then press Play. No install needed.
+
+            Unofficial fan project, not affiliated with Depeche Mode.
+          files: Depeche-Mode-Radio.html

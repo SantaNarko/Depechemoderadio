@@ -13,4 +13,4 @@ for src in re.findall(r'<script defer="defer" src="(/static/js/[^"]+\.js)"></scr
     scripts += '<script>' + js + '</script>'
 html = html.replace('</body>', scripts + '</body>')   # the app needs the page before it runs (like defer)
 pathlib.Path('Depeche-Mode-Radio.html').write_text(html, encoding='utf-8')
-subprocess.run([sys.executable, 'tools/inject.py', 'Depeche-Mode-Radio.html', 'SantaNarko/Depechemoderadio', version, 'Depeche Mode Radio', 'Depeche-Mode-Radio.html'], check=True)
+subprocess.run([sys.executable, 'tools/inject.py', 'Depeche-Mode-Radio.html', 'Vakajank-cy/Depechemoderadio', version, 'Depeche Mode Radio', 'Depeche-Mode-Radio.html'], check=True)
